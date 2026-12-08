@@ -15,7 +15,7 @@ import type {
 } from '@/types';
 import { DATOS_INICIALES } from '@/data/datosIniciales';
 import {
-  cargarCarrito,
+  leerCarrito,
   cargarDatos,
   guardarCarrito,
   guardarDatos,
@@ -95,7 +95,7 @@ function datosInicialesOGuardados(): Datos {
 export function ProveedorApp({ children }: { children: ReactNode }) {
   const [datos, setDatos] = useState<Datos>(datosInicialesOGuardados);
   const [usuarioId, setUsuarioId] = useState<string | null>(() => leerSesion());
-  const [carrito, setCarrito] = useState<CarritoItem[]>(() => cargarCarrito());
+  const [carrito, setCarrito] = useState<CarritoItem[]>(() => leerCarrito());
   const [checkout, setCheckout] = useState<Checkout | null>(null);
 
   const usuarioActual = useMemo(

@@ -114,7 +114,7 @@ export function PaginaReservas() {
     iniciarCheckout({
       tipo: 'reserva',
       referenciaId: r.reserva.id,
-      monto: r.reserva.precio,
+      monto: 5,
       descripcion: `${cancha.nombre} · ${fecha} ${hora}`,
     });
   };
@@ -291,36 +291,111 @@ export function PaginaReservas() {
   );
 }
 
+
 /** Sección con las reservas del usuario actual */
 function MisReservas() {
   const { datos, usuarioActual } = usarApp();
+
   if (!usuarioActual) return null;
+
   const mias = datos.reservas
     .filter((r) => r.usuarioId === usuarioActual.id)
     .sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
 
   return (
     <section className="mt-10">
-      <h3 className="mb-3 font-display text-lg font-bold text-gray-900">Mis reservas</h3>
+      <h3 className="mb-3 font-display text-lg font-bold text-gray-900">
+        Mis reservas
+      </h3>
+
       {mias.length === 0 ? (
         <div className="tarjeta p-6 text-center text-sm text-gray-500">
           Aún no tienes reservas registradas.
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {mias.map((r) => {
-            const cancha = datos.canchas.find((c) => c.id === r.canchaId);
+            const cancha = datos.canchas.find(
+              (c) => c.id === r.canchaId
+            );
+
+            // Buscar los pagos asociados a esta reserva
+            const pagosReserva = datos.pagos.filter(
+              (p) => p.tipo === 'reserva' && p.referenciaId === r.id
+            );
+
+            // Calcular únicamente los pagos aprobados
+            const montoPagado = pagosReserva
+              .filter((p) => p.estado === 'aprobado')
+              .reduce((total, p) => total + p.monto, 0);
+
+            const anticipo = 5;
+            const saldoPendiente = Math.max(r.precio - montoPagado, 0);
+
+            const pagoEnRevision = pagosReserva.some(
+              (p) => p.estado === 'pendiente'
+            );
+
             return (
-              <div key={r.id} className="tarjeta flex flex-wrap items-center justify-between gap-2 p-4">
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">
-                    {cancha?.nombre} · {r.hora}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {r.codigo} · {r.fecha} · {formatearPrecio(r.precio)}
-                  </p>
+              <div
+                key={r.id}
+                className="tarjeta flex flex-col gap-3 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">
+                      {cancha?.nombre} · {r.hora}
+                    </p>
+
+                    <p className="text-xs text-gray-500">
+                      {r.codigo} · {r.fecha}
+                    </p>
+                  </div>
+
+                  <EtiquetaEstado estado={r.estado} />
                 </div>
-                <EtiquetaEstado estado={r.estado} />
+
+                <div className="grid grid-cols-2 gap-3 border-t border-gray-200 pt-3">
+                  <div>
+                    <p className="text-xs text-gray-500">Precio total</p>
+                    <p className="font-semibold text-gray-900">
+                      {formatearPrecio(r.precio)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-gray-500">Anticipo requerido</p>
+                    <p className="font-semibold text-gray-900">
+                      {formatearPrecio(anticipo)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-gray-500">Monto pagado</p>
+                    <p className="font-semibold text-green-600">
+                      {formatearPrecio(montoPagado)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-gray-500">Saldo pendiente</p>
+                    <p className="font-semibold text-orange-600">
+                      {formatearPrecio(saldoPendiente)}
+                    </p>
+                  </div>
+                </div>
+
+                {pagoEnRevision && (
+                  <p className="text-sm text-yellow-600">
+                    Tu comprobante está pendiente de revisión.
+                  </p>
+                )}
+
+                {montoPagado >= anticipo && (
+                  <p className="text-sm text-green-600">
+                    El anticipo ha sido aprobado.
+                  </p>
+                )}
               </div>
             );
           })}
